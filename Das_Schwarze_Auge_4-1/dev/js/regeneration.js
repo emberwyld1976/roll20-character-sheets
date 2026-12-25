@@ -454,7 +454,7 @@ on(
 		const sourceType = eventInfo.sourceType;
 		/*
 		Sleep Disorder I has a 25% chance (4 on 1d4) to strike, Sleep Disorder II a 50% chance (2 on 1d2).
-		Effect is is the same in both cases.
+		The effect is the same in both cases.
 		*/
 		let sleepDisorder = { "trigger": "1d0", "effect": "1d6 - 1" };
 
@@ -880,39 +880,50 @@ on(
 DSA is a bit complicated regarding exhaustion/overexertion. The fact that the sheet allows to deactivate one or the other or both makes it even worse. Since several regeneration types require increases/decreases to exhaustion/overexertion, this function was created to implement the logic only once.
 
 If one time effects are applied, use the default steps = 1.
+
+Factors are regeneration factors, so are not applied to build-up of exhaustion/overexertion.
 */
 
 function changeExhaustionOverexertion (
 	{
+		factor = 1,
 		xhEnabled = true,
 		xh = 0,
 		xhMax = 0,
 		xhRate = 0,
+		xhFactor = 1,
 		oxEnabled = true,
 		ox = 0,
 		oxMax = 0,
 		oxRate = 0,
+		oxFactor = 1,
 		steps = 1
 	} = {}
 ) {
 	// Boilerplate
 	const caller = "changeExhaustionOverexertion";
-	debugLog(caller, "xhEnabled", xhEnabled, "xh", xh, "xhMax", xhMax, "xhRate", xhRate, "oxEnabled", oxEnabled, "ox", ox, "oxMax", oxMax, "oxRate", oxRate, "steps", steps);
+	debugLog(caller, "factor", factor, "xhEnabled", xhEnabled, "xh", xh, "xhMax", xhMax, "xhRate", xhRate, "xhFactor", xhFactor, "oxEnabled", oxEnabled, "ox", ox, "oxMax", oxMax, "oxRate", oxRate, "oxFactor", oxFactor, "steps", steps);
 
 	// Preparation
 	const curValues = { "xh": xh, "ox": ox };
 	const minValues = { "xh": 0, "ox": 0 };
 	const maxValues = { "xh": xhMax, "ox": oxMax };
 	const rates = { "xh": xhRate, "ox": oxRate };
+	const factors = { "general": factor, "xh": xhFactor, "ox": oxFactor };
 	let results = {
 		"xhNew": 0,
 		"xhChange": 0,
 		"oxNew": 0,
 		"oxChange": 0,
 	};
-	debugLog(caller, "curValues", curValues, "minValues", minValues, "maxValues", maxValues, "rates", rates, "results", results);
+	debugLog(caller, "curValues", curValues, "minValues", minValues, "maxValues", maxValues, "rates", rates, "factors", factors, "results", results);
 
 	/// Input Sanitation
+	if (!DSAsane(factors["general"], "0.1 to 10.0 number"))
+	{
+		factors["ox"] = 1;
+		debugLog(caller, "oxFactor not sane.");
+	}
 	if (typeof xhEnabled !== 'boolean')
 	{
 		xhEnabled = true;
@@ -933,6 +944,11 @@ function changeExhaustionOverexertion (
 		rates["xh"] = 0;
 		debugLog(caller, "xhRate cannot be converted to an integer.");
 	}
+	if (!DSAsane(factors["xh"], "0.1 to 10.0 number"))
+	{
+		factors["xh"] = 1;
+		debugLog(caller, "xhFactor not sane.");
+	}
 	if (typeof oxEnabled !== 'boolean')
 	{
 		oxEnabled = true;
@@ -952,6 +968,11 @@ function changeExhaustionOverexertion (
 	{
 		rates["ox"] = 0;
 		debugLog(caller, "oxRate cannot be converted to an integer.");
+	}
+	if (!DSAsane(factors["ox"], "0.1 to 10.0 number"))
+	{
+		factors["ox"] = 1;
+		debugLog(caller, "oxFactor not sane.");
 	}
 	if (isNaN(parseInt(steps)) === true)
 	{
@@ -1038,21 +1059,25 @@ function changeExhaustionOverexertion (
 			{
 				if (results["oxNew"] > minValues["ox"])
 				{
-					results["oxNew"] += rates["ox"];
+					results["oxNew"] += factors["general"] * factors["ox"] * rates["ox"];
 				} else if (results["xhNew"] > minValues["xh"]) {
-					results["xhNew"] += rates["xh"];
+					results["xhNew"] += factors["general"] * factors["xh"] * rates["xh"];
 				} else {
 					break;
 				}
 			}
 			break;
 		case "xh-only+":
-		case "xh-only-":
 			results["xhNew"] += steps * rates["xh"];
 			break;
+		case "xh-only-":
+			results["xhNew"] += steps * factors["general"] * factors["xh"] * rates["xh"];
+			break;
 		case "ox-only+":
-		case "ox-only-":
 			results["oxNew"] += steps * rates["ox"];
+			break;
+		case "ox-only-":
+			results["oxNew"] += steps * factors["general"] * factors["ox"] * rates["ox"];
 			break;
 		case "none+":
 		case "none-":
@@ -1061,6 +1086,10 @@ function changeExhaustionOverexertion (
 			debugLog(caller, "Default case of variant switch triggered. Should not happen.");
 			break;
 	}
+	//// Rounding; required due to factors introducing decimals
+	results["xhNew"] = DSAround(results["xhNew"]);
+	results["oxNew"] = DSAround(results["oxNew"]);
+
 	//// Limiting
 	results["xhNew"] = Math.max(minValues["xh"], results["xhNew"]);
 	results["oxNew"] = Math.max(minValues["ox"], results["oxNew"]);
@@ -1101,6 +1130,7 @@ on(
 		"reg_sleep_ae_mod_cuffed",
 		"reg_sleep_duration",
 		"reg_sleep_mod_general", "reg_sleep_ae_mod_general", "reg_sleep_ke_mod_general", "reg_sleep_le_mod_general",
+		"reg_sleep_factor_general", "reg_sleep_le_factor_general", "reg_sleep_xh_factor_general", "reg_sleep_ox_factor_general", "reg_sleep_ae_factor_general", "reg_sleep_ke_factor_general",
 		"reg_sleep_mod_somnambulism",
 		"reg_sleep_food_restriction_effect",
 		"reg_sleep_sleep_disorder_trigger",
@@ -1140,6 +1170,7 @@ on(
 			'reg_sleep_ae_mod_cuffed',
 			'reg_sleep_duration',
 			'reg_sleep_mod_general', 'reg_sleep_ae_mod_general', 'reg_sleep_ke_mod_general', 'reg_sleep_le_mod_general',
+			'reg_sleep_factor_general', 'reg_sleep_le_factor_general', 'reg_sleep_xh_factor_general', 'reg_sleep_ox_factor_general', 'reg_sleep_ae_factor_general', 'reg_sleep_ke_factor_general',
 			'reg_sleep_mod_somnambulism',
 			'reg_sleep_food_restriction_effect',
 			'reg_sleep_sleep_disorder_trigger',
@@ -1154,6 +1185,62 @@ on(
 		const caller = "Action Listener for Generation of Regeneration Roll (Sleep)";
 		debugLog(caller, "eventInfo", eventInfo, "values", values);
 		let attrsToChange = {};
+
+		// Check duration
+		const sleepDisorderTrigger = values["reg_sleep_sleep_disorder_trigger"];
+		/// Sleep disorder can reduce the real sleep duration; use minimum of 2 h to get at least 1 h of sleep in all cases
+		const durationMinSleepDisorder = 2;
+		const durationAttr = "reg_sleep_duration";
+		const defaultDuration = getDefaultValue(durationAttr);
+		let duration = defaultDuration;
+
+		/// Sanity check
+		if (DSAsane(values[durationAttr], "1 to 99 int"))
+		{
+			duration = parseInt(values[durationAttr]);
+		} else {
+			attrsToChange[durationAttr] = defaultDuration;
+			debugLog(caller, `Sleep duration invalid, default value (${defaultDuration}) used.`);
+		}
+
+		// Sanitize factors
+		const factorAttrs =
+		[
+			'reg_sleep_factor_general',
+			'reg_sleep_le_factor_general',
+			'reg_sleep_xh_factor_general',
+			'reg_sleep_ox_factor_general',
+			'reg_sleep_ae_factor_general',
+			'reg_sleep_ke_factor_general',
+		];
+		const factorsSanitized = {};
+
+		for (const factorAttr of factorAttrs)
+		{
+			let factorSanitized;
+			const sane = DSAsane(values[factorAttr], "0.1 to 10.0 number");
+			if (sane)
+			{
+				factorSanitized = values[factorAttr];
+			} else {
+				factorSanitized = getDefaultValue(factorAttr);
+				attrsToChange[factorAttr] = factorSanitized;
+				debugLog(caller, `Factor '${factorAttr}' (${values[factorAttr]}) invalid, default value (${getDefaultValue(factorAttr)}) used.`);
+			}
+			factorsSanitized[factorAttr] = factorSanitized;
+		}
+
+		// Sleep disorder, shifted minimum
+		if (
+			duration < durationMinSleepDisorder
+			&&
+			!(sleepDisorderTrigger === "1d0")
+		)
+		{
+			duration = durationMinSleepDisorder;
+			attrsToChange[durationAttr] = durationMinSleepDisorder;
+			debugLog(caller, `Sleep duration (${duration}) too short for sleep disorder, set to minimum for sleep disorder (${durationMinSleepDisorder}).`);
+		}
 
 		// Combined effect of having astral energy and karma energy
 		let rapture = parseInt(values["Entrueckung"]);
@@ -1172,7 +1259,8 @@ on(
 			values["gm_roll_opt"],
 			"&{template:reg-sleep}",
 			`{{charactername=${values["character_name"]}}}`,
-			`{{duration=[[${values["reg_sleep_duration"]}]]}}`,
+			`{{duration=[[${duration}]]}}`,
+			`{{factor=[[${values["reg_sleep_factor_general"]}]]}}`,
 			`{{le=[[${values["LE"]}]]}}`,
 			`{{au=[[${values["AU"]}]]}}`,
 			`{{xh=[[${values["erschoepfung"]}]]}}`,
@@ -1185,6 +1273,7 @@ on(
 			`{{lemax=[[${values["LE_max"]}]]}}`,
 			`{{lefixed=[[${values["reg_sleep_le_fixed"]}]]}}`,
 			`{{lebase=[[1d6 + [allgemeiner Modifikator](${values["reg_sleep_mod_general"]}) + [Modifikator für LE-Regeneration](${values["reg_sleep_le_mod_general"]})]]}}`,
+			`{{lefactor=[[${values["reg_sleep_le_factor_general"]}]]}}`,
 			`{{lead=[[(${values["reg_sleep_le_mod_advantages_disadvantages"]})]]}}`,
 			`{{leko=[[${values["reg_sleep_le_ko"]}]]}}`,
 			"{{lenew=[[0]]}}",
@@ -1200,6 +1289,7 @@ on(
 		const noAURoll = [ "{{aurequired=[[0]]}}" ];
 		const exhaustionRoll = [
 			`{{xhmax=[[${values["erschoepfung_max"]}]]}}`,
+			`{{xhfactor=[[${values["reg_sleep_xh_factor_general"]}]]}}`,
 			'{{xhloss=[[0]]}}',
 			'{{xhnew=[[0]]}}',
 			"{{xhrequired=[[1]]}}",
@@ -1207,6 +1297,7 @@ on(
 		const noExhaustionRoll = [ "{{xhrequired=[[0]]}}" ];
 		const overexertionRoll = [
 			`{{oxmax=[[${values["ueberanstrengung_max"]}]]}}`,
+			`{{oxfactor=[[${values["reg_sleep_ox_factor_general"]}]]}}`,
 			'{{oxloss=[[0]]}}',
 			'{{oxnew=[[0]]}}',
 			"{{oxrequired=[[1]]}}",
@@ -1216,6 +1307,7 @@ on(
 			`{{aemax=[[${values["AE_max"]}]]}}`,
 			`{{aefixed=[[${values["reg_sleep_ae_fixed"]}]]}}`,
 			`{{aebase=[[${values["reg_sleep_ae_base"]} + [allgemeiner Modifikator](${values["reg_sleep_mod_general"]}) + [Modifikator für AE-Regeneration](${values["reg_sleep_ae_mod_general"]})]]}}`,
+			`{{aefactor=[[${values["reg_sleep_ae_factor_general"]}]]}}`,
 			`{{aead=[[${values["reg_sleep_ae_mod_advantages_disadvantages"]}]]}}`,
 			`{{aess=[[${values["reg_sleep_ae_mod_special_skills"]}]]}}`,
 			`{{aein=[[${values["reg_sleep_ae_in"]}]]}}`,
@@ -1224,13 +1316,14 @@ on(
 		];
 		const AECuffedRoll = [ `{{aecuffed=[[${values["reg_sleep_ae_mod_cuffed"]}]]}}` ];
 		const AEMetalContactRoll = [
-			`{{aefactor=[[${values["reg_sleep_ae_factor_metal_sensitive_conscious_contact"]}]]}}`,
+			`{{aemetalfactor=[[${values["reg_sleep_ae_factor_metal_sensitive_conscious_contact"]}]]}}`,
 			"{{aemetal=[[0]]}}",
 		];
 		const noAERoll = [ "{{aerequired=[[0]]}}" ];
 		const KERoll = [
 			`{{kemax=[[${values["KE_max"]}]]}}`,
 			`{{kebase=[[ 0 + [Basisregeneration] 1 + [Modifikator für KE-Regeneration](${values["reg_sleep_ke_mod_general"]})]]}}`,
+			`{{kefactor=[[${values["reg_sleep_ke_factor_general"]}]]}}`,
 			"{{kenew=[[0]]}}",
 			"{{kerequired=[[1]]}}",
 			`{{rtloss=[[0]]}}`,
@@ -1285,7 +1378,10 @@ on(
 			`{{spoilt=[[${values["nachteil_verwoehnt"]}]]}}`,
 			`{{spoiltsatisfied=[[${values["reg_sleep_spoilt_satisfied"]}]]}}`,
 		];
-		const nonerequiredRoll = [
+		const someRequiredRoll = [
+			"{{nonerequired=[[0]]}}"
+		];
+		const noneRequiredRoll = [
 			"{{nonerequired=[[1]]}}"
 		];
 
@@ -1484,7 +1580,9 @@ on(
 		{
 			roll = [];
 			roll = roll.concat(rollHead);
-			roll = roll.concat(nonerequiredRoll);
+			roll = roll.concat(noneRequiredRoll);
+		} else {
+			roll.concat(someRequiredRoll);
 		}
 
 		// Finishing
@@ -1581,32 +1679,29 @@ on('clicked:reg_sleep-action', async (info) => {
 
 			switch(level)
 			{
+				default:
 				case 0:
 					triggered = -1;
+					break;
+				case 1:
+					triggered = (result === 4 ? 1 : 0);
+					break;
+				case 2:
+					triggered = (result === 2 ? 1 : 2);
+					break;
+			}
+
+			switch(triggered)
+			{
+				default:
+				case -1:
+				case 0:
 					sleepDisorderAULimit = sleepDisorderAULimitInactive;
 					break;
 				case 1:
-					if (result === 4)
-					{
-						triggered = 1;
-						sleepDisorderAULimit = sleepDisorderAULimitActive;
-					} else {
-						triggered = 0;
-						sleepDisorderAULimit = sleepDisorderAULimitInactive;
-					}
-					break;
 				case 2:
-					if (result === 2)
-					{
-						triggered = 1;
-						sleepDisorderAULimit = sleepDisorderAULimitActive;
-					} else {
-						triggered = 2;
-					}
+					sleepDisorderAULimit = sleepDisorderAULimitActive;
 					break;
-				default:
-					triggered = -1;
-					sleepDisorderAULimit = sleepDisorderAULimitInactive;
 			}
 
 			sleepDisorder["level"] = level;
@@ -1755,7 +1850,7 @@ on('clicked:reg_sleep-action', async (info) => {
 		let LENew = resultsOnly["le"];
 		let LEChanged = resultsOnly["lerequired"];
 
-		if (LEChanged === 1 && duration > 0)
+		if (LEChanged === 1)
 		{
 
 			// No need for calculations in case the regeneration is fixed
@@ -1813,6 +1908,11 @@ on('clicked:reg_sleep-action', async (info) => {
 				computed["lebase"] = resultsOnly["lebase"];
 				computed["lead"] = resultsOnly["lead"];
 				computed["leko"] = LEKO;
+
+				/// Apply regeneration factor
+				LERegTotal *= resultsOnly["factor"];
+				LERegTotal *= resultsOnly["lefactor"];
+				LERegTotal = DSAround(LERegTotal);
 			} else {
 				// required for roll template
 				computed["lebase"] = resultsOnly["lefixed"];
@@ -1820,14 +1920,8 @@ on('clicked:reg_sleep-action', async (info) => {
 				computed["leko"] = 0;
 				LERegTotal = resultsOnly["lefixed"];
 			}
+
 			LERegTotal = Math.max(LERegTotal, regLimitLower["le"]);
-		} else if (LEChanged === 1 && duration === 0) {
-			// No sleep, no regeneration
-			LERegTotal = 0;
-			computed["lebase"] = 0;
-			computed["lead"] = 0;
-			computed["leko"] = 0;
-			LEChanged = 0;
 		}
 		/// Finish
 		LENew += LERegTotal;
@@ -1846,31 +1940,29 @@ on('clicked:reg_sleep-action', async (info) => {
 		let AUChanged = 0;
 
 		if (
-			(
-				(resultsOnly["aurequired"] === 1)
-				||
-				(Object.hasOwn(resultsOnly, "sleepdisordercase"))
-			)
-			&&
-			(duration > 0)
+			(resultsOnly["aurequired"] === 1)
+			||
+			(Object.hasOwn(resultsOnly, "sleepdisordercase"))
 		)
 		{
 			// Calculations
 			AUNew = DSAround(sleepDisorderAULimit * AUMax);
-			AUChanged = 1;
-		} else if (
+		}
+
+		/// Always show the non-maximum AU, even if it did not change due to the second bad night in a row
+		if (
+			(AUNew !== AU)
+			||
 			(
-				(resultsOnly["aurequired"] === 1)
-				||
 				(Object.hasOwn(resultsOnly, "sleepdisordercase"))
+				&&
+				(AUNew !== AUMax)
 			)
-			&&
-			(duration === 0)
 		)
 		{
-			AUNew = AU;
 			AUChanged = 1;
 		}
+
 		/// Finish
 		if (AUChanged === 1)
 		{
@@ -1887,24 +1979,20 @@ on('clicked:reg_sleep-action', async (info) => {
 		const overexertion = resultsOnly["ox"];
 		const overexertionMax = resultsOnly["oxmax"];
 		const overexertionMin = 0;
-		let exhaustionNew = 0;
+		let exhaustionNew = exhaustion;
 		let exhaustionLoss = 0;
 		let exhaustionAddiction = 0;
 		let exhaustionChange = 0;
-		let overexertionNew = 0;
+		let overexertionNew = overexertion;
 		let overexertionLoss = 0;
 		let overexertionAddiction = 0;
 		let overexertionChange = 0;
 
 		/// Regeneration can only take place if not under severe food restriction or even mild addiction withdrawal
 		if (
-			(duration > 0)
-			&&
-			(
-				(resultsOnly["xhrequired"])
-				||
-				(resultsOnly["oxrequired"])
-			)
+			(resultsOnly["xhrequired"])
+			||
+			(resultsOnly["oxrequired"])
 		)
 		{
 			// Determine regeneration case
@@ -1937,14 +2025,17 @@ on('clicked:reg_sleep-action', async (info) => {
 					{
 						let result = changeExhaustionOverexertion(
 							{
+								"factor": resultsOnly["factor"],
 								"xhEnabled": resultsOnly["xhrequired"],
 								"xh": resultsOnly["xh"],
 								"xhMax": exhaustionMax,
 								"xhRate": -4,
+								"xhFactor": resultsOnly["xhfactor"],
 								"oxEnabled": resultsOnly["oxrequired"],
 								"ox": resultsOnly["ox"],
 								"oxMax": overexertionMax,
 								"oxRate": -2,
+								"oxFactor": resultsOnly["oxfactor"],
 								"steps": duration,
 							}
 						);
@@ -1981,14 +2072,17 @@ on('clicked:reg_sleep-action', async (info) => {
 						// Apply addiction effect
 						let result = changeExhaustionOverexertion(
 							{
+								"factor": resultsOnly["factor"],
 								"xhEnabled": resultsOnly["xhrequired"],
 								"xh": resultsOnly["xh"],
 								"xhMax": exhaustionMax,
 								"xhRate": exhaustionGain,
+								"xhFactor": resultsOnly["xhfactor"],
 								"oxEnabled": resultsOnly["oxrequired"],
 								"ox": resultsOnly["ox"],
 								"oxMax": overexertionMax,
 								"oxRate": 0,
+								"oxFactor": resultsOnly["oxfactor"],
 							}
 						);
 
@@ -2005,18 +2099,6 @@ on('clicked:reg_sleep-action', async (info) => {
 					debugLog(caller, "Default case of exhaustion/overexertion regCase triggered. Should not happen.");
 					break;
 			}
-		} else if (
-			(duration === 0)
-			&&
-			(
-				(resultsOnly["xhrequired"])
-				||
-				(resultsOnly["oxrequired"])
-			)
-		)
-		{
-			exhaustionNew = exhaustion;
-			overexertionNew = overexertion;
 		}
 		/// Finish
 		/// Show exhaustion if there is overexertion even if no regeneration took place
@@ -2037,7 +2119,7 @@ on('clicked:reg_sleep-action', async (info) => {
 
 		// AE
 		/// Preparation
-		const AEMetalFactor = resultsOnly["aefactor"] ?? 1;
+		const AEMetalFactor = resultsOnly["aemetalfactor"] ?? 1;
 		let AERegTotal = 0;
 		let AEBase = 0;
 		let AEAD = 0;
@@ -2047,7 +2129,7 @@ on('clicked:reg_sleep-action', async (info) => {
 		let AEMetal = 0;
 		let AENew = resultsOnly["ae"];
 
-		if (resultsOnly["aerequired"] === 1 && duration > 0)
+		if (resultsOnly["aerequired"] === 1)
 		{
 			// No need for calculations in case the regeneration is fixed
 			/// Calculate the total amount of regeneration from all sources
@@ -2132,6 +2214,11 @@ on('clicked:reg_sleep-action', async (info) => {
 					AEMetal = AERegRemaining - AERegTotal;
 					AERegTotal += AEMetal;
 				}
+
+				// Apply regeneration factor
+				AERegTotal *= resultsOnly["factor"];
+				AERegTotal *= resultsOnly["aefactor"];
+				AERegTotal = DSAround(AERegTotal);
 			} else {
 				// required for roll template
 				AEBase = resultsOnly["aefixed"];
@@ -2142,17 +2229,8 @@ on('clicked:reg_sleep-action', async (info) => {
 				AEMetal = 0;
 				AERegTotal = resultsOnly["aefixed"];
 			}
+
 			AERegTotal = Math.max(AERegTotal, regLimitLower["ae"]);
-		} else if (resultsOnly["aerequired"] === 1 && duration === 0)
-		{
-			// No sleep, no regeneration
-			AERegTotal = 0;
-			AEBase = 0;
-			AEAD = 0;
-			AESS = 0;
-			AEIN = 0;
-			AERT = 0;
-			AEMetal = 0;
 		}
 		/// Finish
 		if (resultsOnly["aerequired"] === 1)
@@ -2171,6 +2249,7 @@ on('clicked:reg_sleep-action', async (info) => {
 
 		// KE and Rapture
 		const KEOld = resultsOnly["ke"];
+		let KEBase = 0;
 		let KERegTotal = 0;
 		let KENew = KEOld;
 		let raptureNew = resultsOnly["rt"];
@@ -2178,8 +2257,6 @@ on('clicked:reg_sleep-action', async (info) => {
 		let raptureGain = 0;
 
 		if (
-			(duration > 0)
-			&&
 			(resultsOnly["kerequired"] === 1)
 			&&
 			(resultsOnly["rtrequired"] === 1)
@@ -2187,7 +2264,12 @@ on('clicked:reg_sleep-action', async (info) => {
 		{
 			// KE
 			/// Calculations
-			KERegTotal += resultsOnly["kebase"];
+			KEBase = resultsOnly["kebase"];
+			KERegTotal += KEBase;
+			//// Apply regeneration factor
+			KERegTotal *= resultsOnly["kefactor"];
+			KERegTotal = DSAround(KERegTotal);
+
 			KERegTotal = Math.max(0, KERegTotal);
 			KENew += KERegTotal;
 			KENew = Math.min(KENew, resultsOnly["kemax"]);
@@ -2202,30 +2284,39 @@ on('clicked:reg_sleep-action', async (info) => {
 			raptureGain = Math.abs(KEChange);
 			raptureNew += raptureLoss + raptureGain;
 			raptureNew = Math.max(raptureMin, raptureNew);
-		} else if (
-			(duration === 0)
-			&&
-			(resultsOnly["kerequired"] === 1)
-			&&
-			(resultsOnly["rtrequired"] === 1)
-		)
-		{
-			KERegTotal = 0;
-			KENew = resultsOnly["ke"];
-			raptureGain = 0;
-			raptureLoss = 0;
-			raptureNew = resultsOnly["rt"];
 		}
 		/// Finish
 		if (resultsOnly["kerequired"] === 1 && resultsOnly["rtrequired"] === 1)
 		{
-			computed["kebase"] = KERegTotal;
+			computed["kebase"] = KEBase;
 			computed["kenew"] = KENew;
 			computed["rtgain"] = raptureGain;
 			computed["rtloss"] = raptureLoss;
 			computed["rtnew"] = raptureNew;
 			attrsToChange["KE"] = KENew;
 			attrsToChange["Entrueckung"] = raptureNew;
+		}
+
+		// Make factors reliably comparable
+		/// This works around a Roll20 quirk in roll templates.
+		/// Equality comparison to "1" will evaluate to true also for decimal numbers between 1 and 2
+		/// Workaround: Use multiple of 10 and compare to 10 times the actual value.
+		{
+			const quirkFixFactor = 10;
+			const factorRollProperties =
+			[
+				'factor',
+				'lefactor',
+				'xhfactor',
+				'oxfactor',
+				'aefactor',
+				'kefactor',
+			];
+
+			for (const rollProperty of factorRollProperties)
+			{
+				computed[rollProperty] = quirkFixFactor * resultsOnly[rollProperty];
+			}
 		}
 
 		// Prettify certain output
@@ -2293,7 +2384,6 @@ on('clicked:reg_sleep-action', async (info) => {
 		);
 	}
 });
-
 
 // Generating Regeneration Roll (Deep Breath)
 on(
@@ -3476,7 +3566,7 @@ on(
 			"reg_astralmeditation_use_thonnys",
 		], function(values) {
 		// Boilerplate
-		const caller = "Action Listener for Auto-Enable Checkboxes (Karmic Meditation)";
+		const caller = "Action Listener for Auto-Enable Checkboxes (Astral Meditation)";
 		debugLog(caller, "eventInfo", eventInfo, "values", values);
 		const trigger = eventInfo["triggerName"];
 		let attrsToChange = {};

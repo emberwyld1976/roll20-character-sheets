@@ -1727,6 +1727,10 @@ dracihlidka:
 - Dračí Hlídka (Official)
 - Dračí Hlídka
 - publisher
+draconis:
+- Draconis
+- Draconis
+- Dungeons & Dragons 5e
 dragonage:
 - Dragon Age RPG
 - Dragon Age
@@ -2013,6 +2017,11 @@ estirpeofficial:
 - Estirpe de Dunwich
 - Estirpe de Dunwich by Shadowlands Ediciones
 - Estirpe
+- publisher
+eternoazulofficial:
+- Eterno Azul
+- Eterno Azul by Shadowlands Ediciones
+- Eterno Azul (original system)
 - publisher
 ethereal winds:
 - EtherealWinds-playtest
@@ -6265,6 +6274,28 @@ zweihanderreforgedofficial:
 - Zweihander Reforged (WOGD)
 - Zweihander Reforged by WOGD
 - Zweih*nder
+- publisher
+pandora:
+- Pandora
+- Pandora
+- Miscellany Games
+- publisher
+bloodpath:
+- Bloodpath
+- Bloodpath
+- Bloodpath
+dracrouge:
+- dracrouge
+- Jouyakoku Kishitan RPG Dracrouge (Dracurouge)
+- Dracrouge
+cohorscthulhu:
+- Cohors_Cthulhu
+- Cohors Cthulhu
+- 2d20
+urbsaeternaofficial:
+- urbs-aeterna
+- Urbs Aeterna by Shadowlands Games
+- Estirpe
 - publisher
 # shortname:
 #- folder_name

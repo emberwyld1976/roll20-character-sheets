@@ -531,13 +531,10 @@ input:not(:checked).edittoggle + .edittext + .editactive { display: none; }
     display: flex;
 }
 
-
-
-
 /**
  * Icon font things
  */
-/* Info about the curernt item thing (eg the description of hot to derive the stat)*/
+/* Info about the current item thing (eg the description of hot to derive the stat)*/
 .icon {
   display: inline-block;
   position: relative;
@@ -552,23 +549,20 @@ input:not(:checked).edittoggle + .edittext + .editactive { display: none; }
  * Popup for the stat info
  */
 .stat_info {
-    display: none;
-    position: absolute;
-    z-index: 10000;
-    font-family: 'Caveat', 'Shadows Into Light', 'Caveat', cursive;
-    font-variant-numeric: tabular-nums;
-    border: 3px solid rgb(20,21,22);
-    padding: 1ex;
-    white-space: pre;
-    width: fit-content;
-    border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
-    text-align: left;
-    left: 5em;
-
-    transform: translateX(1px);
+  display: none;
+  position: absolute;
+  z-index: 10000;
+  font-family: 'Caveat', 'Shadows Into Light', 'Caveat', cursive;
+  font-variant-numeric: tabular-nums;
+  border: 3px solid rgb(20,21,22);
+  padding: 1ex;
+  white-space: pre;
+  width: fit-content;
+  border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+  text-align: left;
+  left: 5em;
+  transform: translateX(1px);
   background-image: linear-gradient(to bottom, var(--fancycomplimentlight), var(--fancycompliment));
-   /* background-image: linear-gradient(to right, rgba(137,207,240,1.0) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(137,207,240,1.0) 1px, white 1px);*/
 }
 
 /*Popup on the right */
@@ -585,11 +579,9 @@ input:not(:checked).edittoggle + .edittext + .editactive { display: none; }
     white-space: pre;
     width: fit-content;
     border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
-
     background-image: linear-gradient(to bottom, var(--fancycomplimentlight), var(--fancycompliment));
 }
 
-.icon:hover { border: 1px solid red; }
 .icon:hover + .stat_info,
 .icon:hover + .skill_info
 {
@@ -753,6 +745,57 @@ div.foe {
 
 .editbox .buttonbar {
     text-align: right;
+}
+
+/* Put around a repeating section of .textbuttons to show the rows on one line
+   with commas: "Level 7, Level 8".  Roll20 puts each row in a .repitem */
+.commalist .repitem {
+    display: inline-block;
+    margin-right: 0.4em;
+    white-space: nowrap;
+}
+
+.commalist .textbutton {
+    margin: 0;
+    padding: 0;
+}
+
+.commalist .repitem:not(:last-child) .textbutton::after {
+    content: ",";
+}
+
+/* Roll20 styles compendium buttons for its info icon: use the normal text style
+   instead, and hide the icon */
+.textbutton[type=compendium] {
+    margin: 0;
+    padding: 0;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: inherit !important;
+    color: inherit !important;
+}
+
+.textbutton[type=compendium]::before {
+    display: none !important;
+}
+
+/* No compendium page (eg talents typed in by hand): just text, not a link */
+.compendiumpage:not([value*=":"]) + .textbutton {
+    pointer-events: none;
+}
+
+/* A saved level up: scrolls so Close is always visible */
+.levelupsummary {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+/* One item per line */
+.levelupsummarylines {
+    display: block;
+    padding-left: 1em;
+    white-space: pre-line;
 }
 
 /* Title of the edit box toggle to edit */
@@ -1073,6 +1116,11 @@ button.nodie {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+/* Text input the size of a number input.  !important to beat Roll20's default width */
+input[type='text'].smalltext {
+    width: 3.5em !important;
+}
+
 .scrolldivvertical {
   max-height: 200px;
   overflow-y: auto;
@@ -1278,6 +1326,15 @@ body.sheet-darkmode textarea {
 .aptrack.reset {
   order: 2;
   background-color: black;
+}
+
+/* Black borders and the black reset marker vanish on the dark background */
+body.sheet-darkmode .aptrack {
+  border-color: var(--rmutextcolor);
+}
+
+body.sheet-darkmode .aptrack.reset {
+  background-color: var(--rmutextcolor);
 }
 
 /* vim: set sts=2 sw=2 syn=css : */
@@ -2009,6 +2066,18 @@ input:not(:checked).trackerboxtoggle + .trackersubbox { display: none; }
 
 
 
+/**/
+.tppurchase {
+  border: 1px solid var(--rmualtbgcolor);
+  border-radius: 3px;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.tpwarning {
+  color: red;
+  font-weight: bold;
+}
 
 /* vim: set sw=2 sts=2 syn=css : */
 

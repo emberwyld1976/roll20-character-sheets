@@ -1,10 +1,162 @@
+# 2026-12-22
 
+- Remove the bulk of the old and incorrect RMUPRofessions.
+- Fix a display bug for skills not showing where 0 came from.
+- List of levelup skills is now viewable.
+- Training packages link to the TP in the compendium.
+- Talents link to the talent in the compendium.
+- Fix the Cancel button when adding a talent.
+- Spells:
+  - Spell list SCR and spell casting use the Realm Stat directly.
+    Casting was missing the Realm Stat.
+  - Base SCR on the spells tab now shows only the SCR modifiers.
+  - Sheet version 25: remove old 'Realm Stat' entries from SCR modifiers.
+    Use SCR modifiers only for other bonuses.
+- Charactermancer:
+  - Pick base lists based on BaseList selection, not name.
+  - Allow override of 6 lists for professions.
+  - Fix moving between base list page with profession changes.
+  - BaseLists can set how many lists to pick (eg "Chaotic(2),Aspect(1)" for the
+    Wilder).  Aspect is one Arcane Aspect list, picked from a dropdown.
+- Compendium (Separate upload):
+  - Fix professions to be compatible with Arcane,
+  - Fix Delusionary and the formatting for a few talents.
+  - Fix fighting style ability display.
 
+# 2026-12-17
 
-# 2026-11-65
+- Skills:
+  - Specialisations with their own stat (eg Unarmed: Strikes) now include it,
+    and update when it changes.
+- Sheet upgrades no longer re-run every time a sheet is opened.
+- Remove unused upgrade functions
+- Fix version ranges for old versions (< 12)
 
-MAKE SURE YOU FIX CREATURES DB
-   They use dbmod, and nothing else does
+# 2026-12-10
+
+- Test Support:
+  - Handle multiple getCompendiumData calls
+  - Handle more Charactermancer calls
+- Training Packages:
+  - Fix test dependencies
+  - Cache TP lookups
+  - Add a Clear TP Cache button
+  - TP list updates and re-sorts as you buy skill ranks
+  - Show grants and talent prerequisites for each TP
+  - Can "purchase" 2 TPs
+    - Can purchase without all the requirements ("Requirements not met")
+    - Choose the grant, and if the TP grants items
+  - Show purchased TPs on the level up review
+  - Level up applies the TP bonus rank to the granted skill or specialisation
+  - TPs saved on the stats tab
+  - Roll bonus items for TPs that grant items; shown in chat and the journal
+  - Fix the first bonus item not showing in the TP list
+- Level up:
+  - Fix talent names not showing for talents bought at level up
+  - Fix new specialisations bought at level up having no name
+  - Fix level up sometimes finishing before the stat gain roll was applied
+
+# 2026-12-08
+
+- Remove unused cultures file
+- Add tests for costs.
+- Remove duplicate prints in the output of some tests
+- Handle negative monies as borrowing
+- Remove old udpateDodge
+- Remove old (never completed) grid of DBs
+- Fix for secondary critical
+- Fix calls for rmuError, change to rmuerror.  Add tests to catch it in future.
+- Steam Criticals are now 'E'
+- Fix for multiple bleeds from a F+ criticals.
+
+# 2026-12-07
+
+- Re-enable parry support for melee attacks
+- Remove a whole host of old code
+- Make negative shield skill _not_ penalize your DB
+  - Add test
+- Handle a wacky case were someone with the same bonus for running & flying
+    won't get their flying bonus if they move between them
+  - Add test too
+- Add support for Caps in BonusAdder
+- Fix to update mental Endurance
+- DB:
+  - Cap for passives
+  - Add stun and grapple penalties
+  - Adrenal Defense optional rules
+- Status
+  - Fix strict mode error
+  - Don't let endurance take fatigue positive
+  - Fix message for increased and reduced fatigue penalties
+  - HP Penalties agressively updated
+  - Fix for some corrupt injuries
+  - Full rest actually fully rests
+  - Fatigue heals automatically with any rest
+- Inventory test dependancies
+- Power development: Watch `co` not `sd`.
+- Don't apply profession bonuses for `open` lists to `openother`
+- Fix stun text: It's _75_ not _77_.
+- Skills
+  - Fixes for dynamic skills not updating 
+  - Fix for skillrefresh override
+  - Make sure skills trigger on the right events
+
+# 2026-12-03
+
+- Add pretty icons for the three DBs (melee, missile & area)
+- Re-enable DB Mod (manual DB field)
+  - Now supports multiple formats:
+    - 8 -> melee, missile & area
+    - 8,2 -> melee 8, missile 2, and area 0
+    - 12,1,9 -> melee 12, missile 1, and area 9
+    - can also use / instead of ,
+- Targeted:
+  - Remove some sources of fragility in target update code
+  - Kill a potential race condition
+- Tracker
+  - Fetch the new DB
+- Delete some old DB code
+
+# 2026-11-26
+
+- Some RR fixes:
+  - Don't check for Own Realm on Physical & Fear.
+  - Log less.
+  - Handle missing stats for arcane better.
+  - Fix bug with empty realm calculation.
+- Skills
+  - Remove the stupid zero minimum field that was not used.
+  - Spells are true, not 'true'.
+  - Skill results is robuster.
+  - Fix some typos in skill results.
+- Fix height and weight showing wrong info.
+- Typos on the front page.
+- BMR: Correctly round quickness bonus.
+- Fix implicit global for derived.
+- Fix for saving level up data.
+- Test: Add support for removing repeating rows.
+- Journal:
+  - Fix for bad entries (negative & words).
+  - Simplify date handling.
+- Attacks:
+  - Handle `W` critical code correctly (and generate it).
+  - Inventory/Attacks fix for melee/ranged attacks.
+  - Don't try and listen on NULL targets.
+  - Fetch the correct armor fields from remote targets.
+  - Fix critical codes to clamp at 9, not letting 10 slip though.
+  - Message about needing _2_ AP for spells, not 1.
+  - Better error handling for critical rolls.
+- Inventory
+  - Fix old value when changing type to something invalid.
+  - Persist type when moving items between sections.
+  - Correctly support 1/10th of a lb in inventory weights
+  - Handle bad weights a bit better too.
+  - Try not to trash hidden fields in items.
+  - Don't reset item count on edit.
+  - Don't barf on weird character weights (negative etc).
+  - Handle bad `systemdata`.
+  - Don't update twice on deleted data.
+- Add Qu*2, for people who want Qu _partially_ broken.
 
 
 # 2026-11-21
@@ -363,12 +515,13 @@ Lots of tracker updates
 - Tracker:
   - Can add data using new as character
   - Characters now remember their tracker
-  - for All Characters methods to tracker
-  - Tracker can set everyones AP/round message
-  - Tracker can roll everyones initiative (not to turn tracker though)
+  - For All Characters methods to tracker
+  - Tracker can set every ones AP/round message
+  - Tracker can roll every ones initiative (not to turn tracker though)
   - Track base attributes
 - Add option for non-tracker initiative.
 - Clean up build so compiled/processed files go to build
+
 
 # 2026-01-08
 
